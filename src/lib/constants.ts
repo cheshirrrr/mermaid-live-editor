@@ -31,6 +31,8 @@ export const TID = {
   mainMenuButton: 'main-menu-button',
   menuOpenFile: 'menu-open-file',
   openFileButton: 'open-file-button',
+  presetSearchClear: 'preset-search-clear',
+  presetSearchInput: 'preset-search-input',
   themeToggleButton: 'theme-toggle-button'
 } as const;
 
