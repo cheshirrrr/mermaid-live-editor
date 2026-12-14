@@ -1,5 +1,10 @@
 import { triggerDownload } from '#lib/util/browserFile.js';
 import {
+  computeExportDimensions,
+  type ImageSize,
+  type ImageSizeMode
+} from '#lib/util/exportDimensions.js';
+import {
   inputState,
   updateCodeStore,
   validatedState,
@@ -11,11 +16,7 @@ import { toBase64 } from 'js-base64';
 
 const FONT_AWESOME_URL = `https://cdnjs.cloudflare.com/ajax/libs/font-awesome/${FAVersion}/css/all.min.css`;
 
-export type ImageSizeMode = 'auto' | 'width' | 'height';
-export interface ImageSize {
-  mode: ImageSizeMode;
-  size: number;
-}
+export type { ImageSize, ImageSizeMode };
 type Exporter = (context: CanvasRenderingContext2D, image: HTMLImageElement) => () => void;
 
 const getFileName = (extension: string) =>
@@ -110,19 +111,9 @@ const exportImage = async (exporter: Exporter, { mode, size }: ImageSize) => {
     const contentWidth = viewBox && viewBox.width > 0 ? viewBox.width : box.width;
     const contentHeight = viewBox && viewBox.height > 0 ? viewBox.height : box.height;
 
-    if (mode === 'width') {
-      const ratio = contentHeight / contentWidth;
-      canvas.width = size;
-      canvas.height = size * ratio;
-    } else if (mode === 'height') {
-      const ratio = contentWidth / contentHeight;
-      canvas.width = size * ratio;
-      canvas.height = size;
-    } else {
-      const multiplier = 2;
-      canvas.width = contentWidth * multiplier;
-      canvas.height = contentHeight * multiplier;
-    }
+    const { height, width } = computeExportDimensions(contentWidth, contentHeight, { mode, size });
+    canvas.width = width;
+    canvas.height = height;
 
     const context = canvas.getContext('2d');
     if (!context) {

@@ -12,6 +12,13 @@
   import { getDomain } from '#lib/util/util.js';
   import { browser } from '$app/env';
   import {
+    DEFAULT_IMAGE_SIZE,
+    IMAGE_SIZE_PRESETS,
+    MAX_IMAGE_SIZE,
+    MIN_IMAGE_SIZE,
+    clampImageSize
+  } from '#lib/util/exportDimensions.js';
+  import {
     copyPNG,
     downloadMMD,
     downloadPNG,
@@ -26,7 +33,7 @@
   import ExternalLinkIcon from '~icons/material-symbols/open-in-new-rounded';
   import WidthIcon from '~icons/material-symbols/width-rounded';
 
-  const imageSize = () => ({ mode: imageSizeMode, size: imageSizeValue });
+  const imageSize = () => ({ mode: imageSizeMode, size: clampImageSize(imageSizeValue) });
 
   const onCopyClipboard = async () => {
     await copyPNG(imageSize());
@@ -71,7 +78,11 @@
   };
 
   let imageSizeMode: ImageSizeMode = $state('auto');
-  let imageSizeValue = $state(1080);
+  let imageSizeValue = $state(DEFAULT_IMAGE_SIZE);
+
+  const normalizeImageSize = () => {
+    imageSizeValue = clampImageSize(imageSizeValue);
+  };
 
   const isNetlify = browser && window.location.host.includes('netlify');
 </script>
@@ -116,11 +127,26 @@
       {/if}
       <Input
         type="number"
-        min="3"
-        max="10000"
+        min={MIN_IMAGE_SIZE}
+        max={MAX_IMAGE_SIZE}
         disabled={imageSizeMode === 'auto'}
+        onblur={normalizeImageSize}
         bind:value={imageSizeValue} />
     </div>
+    {#if imageSizeMode !== 'auto'}
+      <div class="flex items-center gap-1.5" data-testid="png-size-presets">
+        <span class="text-xs text-muted-foreground">Presets:</span>
+        {#each IMAGE_SIZE_PRESETS as preset (preset.value)}
+          <Button
+            size="sm"
+            variant={imageSizeValue === preset.value ? 'default' : 'outline'}
+            class="h-6 px-2 text-xs"
+            onclick={() => (imageSizeValue = preset.value)}>
+            {preset.label}
+          </Button>
+        {/each}
+      </div>
+    {/if}
     <div class="flex gap-2">
       {@render dualActionButton('PNG', onDownloadPNG, urls.current.png)}
       {@render dualActionButton('SVG', onDownloadSVG, urls.current.svg)}
