@@ -1,5 +1,6 @@
 <script lang="ts">
   import Card from '#lib/components/Card/Card.svelte';
+  import { TID } from '#lib/constants.js';
   import type { HistoryEntry, HistoryType, State, Tab } from '#lib/types.js';
   import { downloadBlob, pickFile } from '#lib/util/browserFile.js';
   import { ingestHistoryFile } from '#lib/util/fileLoaders/ingest.js';
@@ -21,7 +22,9 @@
   import GitAltIcon from '~icons/mdi/git';
   import OpenInNewIcon from '~icons/material-symbols/open-in-new-rounded';
   import { Button } from '../ui/button';
+  import { Input } from '../ui/input';
   import { Separator } from '../ui/separator';
+  import { filterAndSortHistory, type HistorySortOrder } from './historyFilter';
   import {
     addManualEntry,
     clearActive,
@@ -120,6 +123,10 @@
   const entriesWithUrl = $derived(
     historyState.entries.map((entry) => ({ ...entry, openUrl: entryUrl(entry.state) }))
   );
+
+  let searchQuery = $state('');
+  let sortOrder: HistorySortOrder = $state('newest');
+  const visibleEntries = $derived(filterAndSortHistory(entriesWithUrl, searchQuery, sortOrder));
 </script>
 
 <Card onselect={tabSelectHandler} isOpen isClosable={false} {tabs} activeTabID={historyState.mode}>
@@ -165,9 +172,29 @@
       {/if}
     </div>
   {/snippet}
+  {#if entriesWithUrl.length > 0}
+    <div class="flex items-center gap-2 border-b px-2 py-1.5">
+      <Input
+        type="search"
+        bind:value={searchQuery}
+        placeholder="Filter history..."
+        aria-label="Filter history"
+        data-testid={TID.historySearchInput}
+        class="h-7 flex-1 text-xs" />
+      <select
+        bind:value={sortOrder}
+        aria-label="Sort history"
+        data-testid={TID.historySortSelect}
+        class="h-7 rounded-md border border-input bg-background px-2 text-xs text-foreground">
+        <option value="newest">Newest</option>
+        <option value="oldest">Oldest</option>
+        <option value="name">Name (A–Z)</option>
+      </select>
+    </div>
+  {/if}
   <ul class="flex h-full flex-col gap-2 overflow-auto p-2" id="historyList">
-    {#if entriesWithUrl.length > 0}
-      {#each entriesWithUrl as { id, state, time, name, url, type, openUrl } (id)}
+    {#if visibleEntries.length > 0}
+      {#each visibleEntries as { id, state, time, name, url, type, openUrl } (id)}
         <li class="flex flex-col gap-2">
           <div class="flex items-center justify-between">
             <div class="flex min-w-0 flex-1 flex-col">
@@ -250,6 +277,8 @@
           <Separator />
         </li>
       {/each}
+    {:else if entriesWithUrl.length > 0}
+      <div class="m-2 text-center text-sm text-muted-foreground">No matching history entries.</div>
     {:else}
       <div class="m-2 text-center whitespace-pre-line">{emptyMessage}</div>
     {/if}

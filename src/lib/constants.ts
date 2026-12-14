@@ -27,6 +27,8 @@ export const TID = {
   embedSnippet: 'embed-snippet',
   embedToolbar: 'embed-toolbar',
   errorContainer: 'error-container',
+  historySearchInput: 'history-search-input',
+  historySortSelect: 'history-sort-select',
   livePreviewButton: 'live-preview-button',
   mainMenuButton: 'main-menu-button',
   menuOpenFile: 'menu-open-file',
