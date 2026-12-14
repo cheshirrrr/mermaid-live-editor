@@ -36,6 +36,25 @@ export const denormalizeViewportPan = (
   y: height / 2 - viewport.center.y * realZoom
 });
 
+export const DEFAULT_RESET_ZOOM = 0.875;
+
+/** Format a raw svg-pan-zoom level as a percentage relative to the default reset zoom. */
+export const formatZoomPercent = (
+  zoom: number | undefined,
+  baseline: number = DEFAULT_RESET_ZOOM
+): string => {
+  if (
+    zoom === undefined ||
+    !Number.isFinite(zoom) ||
+    zoom <= 0 ||
+    !Number.isFinite(baseline) ||
+    baseline <= 0
+  ) {
+    return '100%';
+  }
+  return `${Math.max(1, Math.round((zoom / baseline) * 100))}%`;
+};
+
 export class PanZoomState {
   private pan?: Point;
   private zoom?: number;
@@ -43,11 +62,30 @@ export class PanZoomState {
   private isDirty = false;
   private resizeObserver: ResizeObserver;
   private syncedViewport?: NormalizedViewport;
+  private viewportListeners = new Set<() => void>();
 
   public isPanEnabled: boolean;
   public onPanZoomChange?: (pan: Point, zoom: number) => void;
   /** Fires on every pan/zoom, including programmatic ones (fit, reset, restore). */
   public onViewportChange?: () => void;
+
+  private notifyViewportChange() {
+    this.onViewportChange?.();
+    for (const listener of this.viewportListeners) {
+      listener();
+    }
+  }
+
+  public subscribeViewportChange(listener: () => void): () => void {
+    this.viewportListeners.add(listener);
+    return () => {
+      this.viewportListeners.delete(listener);
+    };
+  }
+
+  public getZoom(): number | undefined {
+    return this.pzoom?.getZoom() ?? this.zoom;
+  }
 
   constructor() {
     this.isPanEnabled = true;
@@ -118,7 +156,7 @@ export class PanZoomState {
         if (this.zoom) {
           this.onPanZoomChange?.(this.pan, this.zoom);
         }
-        this.onViewportChange?.();
+        this.notifyViewportChange();
       },
       onZoom: (zoom) => {
         this.zoom = zoom;
@@ -127,7 +165,7 @@ export class PanZoomState {
         if (this.pan) {
           this.onPanZoomChange?.(this.pan, this.zoom);
         }
-        this.onViewportChange?.();
+        this.notifyViewportChange();
       },
       panEnabled: true,
       zoomEnabled: true
@@ -222,7 +260,7 @@ export class PanZoomState {
     this.syncedViewport = undefined;
     this.pzoom?.reset();
     // Zoom out a bit to avoid overlap with the toolbar
-    this.pzoom?.zoom(0.875);
+    this.pzoom?.zoom(DEFAULT_RESET_ZOOM);
     this.isDirty = false;
   }
 }

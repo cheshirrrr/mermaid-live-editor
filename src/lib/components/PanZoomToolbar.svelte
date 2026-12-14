@@ -3,7 +3,7 @@
   import { TID } from '#lib/constants.js';
   import { Button } from '#lib/components/ui/button/index.js';
   import { Separator } from '#lib/components/ui/separator/index.js';
-  import type { PanZoomState } from '#lib/util/panZoom.js';
+  import { formatZoomPercent, type PanZoomState } from '#lib/util/panZoom.js';
   import ExpandIcon from '~icons/material-symbols/open-in-full-rounded';
   import ArrowsToCircleIcon from '~icons/material-symbols/screenshot-frame-2';
   import MagnifyingGlassPlusIcon from '~icons/material-symbols/zoom-in';
@@ -22,6 +22,15 @@
   } = $props();
 
   const zoomClass = $derived(compact ? undefined : 'hidden sm:block');
+  let zoomLabel = $state('100%');
+
+  $effect(() => {
+    const syncZoom = () => {
+      zoomLabel = formatZoomPercent(panZoomState.getZoom());
+    };
+    syncZoom();
+    return panZoomState.subscribeViewportChange(syncZoom);
+  });
 </script>
 
 <FloatingToolbar>
@@ -36,6 +45,15 @@
     title="Zoom out"
     onclick={() => panZoomState.zoomOut()}>
     <MagnifyingGlassMinusIcon />
+  </Button>
+  <Button
+    variant="ghost"
+    size="sm"
+    class={[zoomClass, 'h-8 min-w-12 px-1.5 text-xs tabular-nums']}
+    data-testid={TID.zoomPercentButton}
+    title="Reset zoom to 100%"
+    onclick={() => panZoomState.reset()}>
+    {zoomLabel}
   </Button>
   <Button
     variant="ghost"
