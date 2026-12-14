@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { buttonVariants } from '#lib/components/ui/button/index.js';
+  import { Button, buttonVariants } from '#lib/components/ui/button/index.js';
   import * as Dialog from '#lib/components/ui/dialog/index.js';
   import { Input } from '#lib/components/ui/input/index.js';
   import { Separator } from '#lib/components/ui/separator/index.js';
@@ -7,7 +7,14 @@
   import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
   import { MERMAID_LOOKS, MERMAID_THEMES, TID } from '#lib/constants.js';
   import { isDarkTheme, type EmbedMode } from '#lib/util/embed.js';
-  import { EMBED_IFRAME_SANDBOX, buildEmbedSnippets, buildEmbedUrls } from '#lib/util/embedCode.js';
+  import {
+    EMBED_IFRAME_SANDBOX,
+    EMBED_SIZE_PRESETS,
+    buildEmbedSnippets,
+    buildEmbedUrls,
+    isValidEmbedDimension,
+    matchEmbedSizePreset
+  } from '#lib/util/embedCode.js';
   import { silentlySanitizeConfig } from '#lib/util/sanitize.js';
   import { validatedState } from '#lib/util/state.svelte.js';
   import { copyToClipboard } from '#lib/util/util.js';
@@ -49,6 +56,9 @@
   );
   const snippets = $derived(buildEmbedSnippets(embedUrls, { height, width }));
   const snippet = $derived(format === 'webComponent' ? snippets.webComponent : snippets.iframe);
+  const activePreset = $derived(matchEmbedSizePreset(width, height));
+  const widthValid = $derived(isValidEmbedDimension(width));
+  const heightValid = $derived(isValidEmbedDimension(height));
 </script>
 
 <Dialog.Root>
@@ -104,12 +114,33 @@
           </label>
           <label class="flex flex-col gap-1 text-sm">
             Width
-            <Input bind:value={width} />
+            <Input bind:value={width} aria-invalid={!widthValid} />
+            {#if !widthValid}
+              <span class="text-xs text-destructive">Invalid size; snippet will use 100%.</span>
+            {/if}
           </label>
           <label class="flex flex-col gap-1 text-sm">
             Height
-            <Input bind:value={height} />
+            <Input bind:value={height} aria-invalid={!heightValid} />
+            {#if !heightValid}
+              <span class="text-xs text-destructive">Invalid size; snippet will use 480.</span>
+            {/if}
           </label>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5" data-testid={TID.embedSizePresets}>
+          <span class="text-xs text-muted-foreground">Size presets:</span>
+          {#each EMBED_SIZE_PRESETS as preset (preset.id)}
+            <Button
+              size="sm"
+              variant={activePreset === preset.id ? 'default' : 'outline'}
+              class="h-6 px-2 text-xs"
+              onclick={() => {
+                width = preset.width;
+                height = preset.height;
+              }}>
+              {preset.label} ({preset.width}×{preset.height})
+            </Button>
+          {/each}
         </div>
         <div class="flex flex-wrap items-center gap-4">
           <ToggleGroup.Root
