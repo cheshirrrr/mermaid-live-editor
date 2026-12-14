@@ -24,6 +24,7 @@ export const TID = {
   embedPreview: 'embed-preview',
   embedRenderError: 'embed-render-error',
   embedSaveLink: 'embed-save-link',
+  embedSizePresets: 'embed-size-presets',
   embedSnippet: 'embed-snippet',
   embedToolbar: 'embed-toolbar',
   errorContainer: 'error-container',

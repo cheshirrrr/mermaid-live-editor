@@ -19,6 +19,35 @@ export const EMBED_IFRAME_SANDBOX =
 /** CSS length values safe to interpolate into HTML width/height attributes. */
 const SAFE_DIMENSION = /^(?:\d+(?:\.\d+)?(?:%|px|rem|em|vh|vw)?)$/i;
 
+export const EMBED_SIZE_PRESETS = [
+  { height: '360', id: 'compact', label: 'Compact', width: '600' },
+  { height: '480', id: 'standard', label: 'Standard', width: '100%' },
+  { height: '720', id: 'tall', label: 'Tall', width: '100%' }
+] as const;
+
+export type EmbedSizePresetId = (typeof EMBED_SIZE_PRESETS)[number]['id'];
+
+/** Check whether a width/height string is a safe CSS dimension accepted by embed snippets. */
+export const isValidEmbedDimension = (value: string): boolean => {
+  const trimmed = value.trim();
+  return trimmed.length > 0 && SAFE_DIMENSION.test(trimmed);
+};
+
+/** Return the matching preset id for a width/height pair, or null when custom. */
+export const matchEmbedSizePreset = (width: string, height: string): EmbedSizePresetId | null => {
+  const normalizedWidth = width.trim().toLowerCase();
+  const normalizedHeight = height.trim().toLowerCase();
+  for (const preset of EMBED_SIZE_PRESETS) {
+    if (
+      preset.width.toLowerCase() === normalizedWidth &&
+      preset.height.toLowerCase() === normalizedHeight
+    ) {
+      return preset.id;
+    }
+  }
+  return null;
+};
+
 /**
  * Options accepted by {@link buildEmbedUrls}.
  * Everything except `code` and `host` is optional and falls back to a sensible default.
@@ -72,7 +101,7 @@ export interface EmbedCodeResult {
 
 const dimension = (value: string | undefined, fallback: string): string => {
   const trimmed = value?.trim() ?? '';
-  return trimmed && SAFE_DIMENSION.test(trimmed) ? trimmed : fallback;
+  return isValidEmbedDimension(trimmed) ? trimmed : fallback;
 };
 
 /** The inline body is parsed back via textContent, which decodes entities. */

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildEmbedCode } from './embedCode';
+import {
+  EMBED_SIZE_PRESETS,
+  buildEmbedCode,
+  isValidEmbedDimension,
+  matchEmbedSizePreset
+} from './embedCode';
 import { deserializeState } from './serde';
 
 const code = 'graph TD\n  A-->B';
@@ -89,5 +94,43 @@ describe('buildEmbedCode', () => {
   it('should strip trailing slashes from the host', () => {
     const { url } = buildEmbedCode({ code, host: 'https://mermaid.live/' });
     expect(url).toMatch(/^https:\/\/mermaid\.live\/embed#/);
+  });
+});
+
+describe('isValidEmbedDimension', () => {
+  it('accepts numeric values and supported CSS length units', () => {
+    expect(isValidEmbedDimension('100%')).toBe(true);
+    expect(isValidEmbedDimension('480')).toBe(true);
+    expect(isValidEmbedDimension(' 640px ')).toBe(true);
+    expect(isValidEmbedDimension('32.5rem')).toBe(true);
+    expect(isValidEmbedDimension('50vh')).toBe(true);
+  });
+
+  it('rejects empty, negative, or unsafe attribute strings', () => {
+    expect(isValidEmbedDimension('')).toBe(false);
+    expect(isValidEmbedDimension('   ')).toBe(false);
+    expect(isValidEmbedDimension('-100px')).toBe(false);
+    expect(isValidEmbedDimension('480" onload="alert(1)')).toBe(false);
+    expect(isValidEmbedDimension('calc(100% - 20px)')).toBe(false);
+  });
+});
+
+describe('matchEmbedSizePreset', () => {
+  it('matches known presets ignoring surrounding whitespace', () => {
+    expect(matchEmbedSizePreset('600', '360')).toBe('compact');
+    expect(matchEmbedSizePreset(' 100% ', ' 480 ')).toBe('standard');
+    expect(matchEmbedSizePreset('100%', '720')).toBe('tall');
+  });
+
+  it('returns null for custom dimensions', () => {
+    expect(matchEmbedSizePreset('800', '480')).toBeNull();
+    expect(matchEmbedSizePreset('100%', '500')).toBeNull();
+  });
+
+  it('has valid dimensions for every defined preset', () => {
+    for (const preset of EMBED_SIZE_PRESETS) {
+      expect(isValidEmbedDimension(preset.width)).toBe(true);
+      expect(isValidEmbedDimension(preset.height)).toBe(true);
+    }
   });
 });
